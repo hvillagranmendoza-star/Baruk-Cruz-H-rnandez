@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solucionador de Triángulos — Baruk Cruz Hérnandez</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:       #f5f2eb;
+      --surface:  #ffffff;
+      --surface2: #f0ece3;
+      --border:   #ddd8cc;
+      --accent:   #c1440e;
+      --accent2:  #1a6b3c;
+      --text:     #1a1714;
+      --muted:    #8a8278;
+      --error:    #c1440e;
+      --ok:       #1a6b3c;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 40px 16px 60px;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0; opacity: 0.5;
+    }
+
+    .page { max-width: 700px; margin: 0 auto; position: relative; z-index: 1; }
+
+    header { margin-bottom: 48px; }
+
+    .tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+      padding: 3px 10px;
+      border-radius: 2px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(36px, 8vw, 58px);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: var(--text);
+    }
+
+    h1 span { color: var(--accent); }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 10px;
+      font-weight: 300;
+    }
+
+    .author {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-top: 6px;
+    }
+
+    .mode-wrap {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .mode-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .modes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+    }
+
+    .mode-btn {
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .mode-btn:hover { border-color: var(--accent); }
+
+    .mode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .mode-btn .mode-title {
+      font-size: 12px;
+      font-weight: 600;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .mode-btn .mode-desc {
+      font-size: 10px;
+      opacity: 0.7;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .mode-btn.active .mode-desc { opacity: 0.85; }
+
+    .input-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .fields-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .field label span {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .field input {
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 22px;
+      font-weight: 400;
+      padding: 12px 10px;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -moz-appearance: textfield;
+      width: 100%;
+    }
+
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(193,68,14,0.1);
+      background: #fff;
+    }
+
+    .field input:disabled {
+      background: var(--surface2);
+      color: var(--muted);
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    .field input.has-error {
+      border-color: var(--error);
+      box-shadow: 0 0 0 3px rgba(193,68,14,0.1);
+    }
+
+    .field-note {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+
+    .btn-calc {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 14px 20px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .btn-calc:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(193,68,14,0.3);
+    }
+
+    .btn-calc:active { transform: translateY(0); }
+
+    .btn-reset {
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 14px 18px;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-reset:hover {
+      border-color: var(--muted);
+      color: var(--text);
+    }
+
+    .error-msg {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--error);
+      background: rgba(193,68,14,0.08);
+      border: 1px solid rgba(193,68,14,0.2);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-top: 14px;
+      display: none;
+    }
+
+    .error-msg.visible { display: block; }
+
+    .result-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      display: none;
+    }
+
+    .result-card.visible {
+      display: block;
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    canvas#triCanvas {
+      border-radius: 6px;
+      background: var(--surface2);
+      flex-shrink: 0;
+    }
+
+    .result-titles { flex: 1; }
+
+    .result-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .result-name {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .result-name.sides  { color: var(--accent); }
+    .result-name.angles { color: var(--accent2); }
+
+    .res-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .res-cell {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 10px;
+      text-align: center;
+    }
+
+    .res-cell.computed {
+      border-color: rgba(193,68,14,0.3);
+      background: rgba(193,68,14,0.04);
+    }
+
+    .res-cell.computed .res-val { color: var(--accent); }
+
+    .res-lbl {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .res-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--text);
+    }
+
+    .res-unit {
+      font-size: 11px;
+      color: var(--muted);
+      margin-left: 2px;
+    }
+
+    .extra-info {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .extra-cell { text-align: center; }
+
+    .extra-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .extra-lbl {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .tag-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 3px 10px;
+      border-radius: 2px;
+      border: 1.5px solid;
+    }
+
+    .tag-pill.t-sides {
+      color: var(--accent);
+      border-color: rgba(193,68,14,0.35);
+      background: rgba(193,68,14,0.06);
+    }
+
+    .tag-pill.t-angles {
+      color: var(--accent2);
+      border-color: rgba(26,107,60,0.35);
+      background: rgba(26,107,60,0.06);
+    }
+
+    footer {
+      margin-top: 40px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      .fields-grid { grid-template-columns: 1fr 1fr; }
+      .res-grid { grid-template-columns: 1fr 1fr; }
+      .extra-info { grid-template-columns: 1fr 1fr; }
+      .btn-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="tag">Trigonometría</div>
+    <h1>Soluciona<br>tu <span>triángulo</span></h1>
+    <p class="subtitle">Ingresa 3 datos — calcula los valores restantes automáticamente</p>
+    <p class="author">Baruk Cruz Hérnandez</p>
+  </header>
+
+  <div class="mode-wrap">
+    <div class="mode-label">¿Qué datos tienes?</div>
+    <div class="modes">
+      <button class="mode-btn active" onclick="setMode('LLL')" id="m-LLL">
+        <span class="mode-title">3 Lados</span>
+        <span class="mode-desc">a, b, c</span>
+      </button>
+      <button class="mode-btn" onclick="setMode('LLA')" id="m-LLA">
+        <span class="mode-title">2 Lados + Ángulo</span>
+        <span class="mode-desc">a, b, C</span>
+      </button>
+      <button class="mode-btn" onclick="setMode('LAL')" id="m-LAL">
+        <span class="mode-title">Lado Ángulo Lado</span>
+        <span class="mode-desc">a, B, c</span>
+      </button>
+      <button class="mode-btn" onclick="setMode('AAL')" id="m-AAL">
+        <span class="mode-title">2 Ángulos + Lado</span>
+        <span class="mode-desc">A, B, c</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="input-card">
+    <div class="fields-grid">
+      <div class="field">
+        <label><span>A</span> — Ángulo α</label>
+        <input type="number" id="fA" placeholder="—" min="0.01" step="any" />
+        <span class="field-note">grados °</span>
+      </div>
+      <div class="field">
+        <label><span>B</span> — Ángulo β</label>
+        <input type="number" id="fB" placeholder="—" min="0.01" step="any" />
+        <span class="field-note">grados °</span>
+      </div>
+      <div class="field">
+        <label><span>C</span> — Ángulo γ</label>
+        <input type="number" id="fC" placeholder="—" min="0.01" step="any" />
+        <span class="field-note">grados °</span>
+      </div>
+      <div class="field">
+        <label><span>a</span> — Lado opuesto A</label>
+        <input type="number" id="fa" placeholder="—" min="0.01" step="any" />
+        <span class="field-note">unidades</span>
+      </div>
+      <div class="field">
+        <label><span>b</span> — Lado opuesto B</label>
+        <input type="number" id="fb" placeholder="—" min="0.01" step="any" />
+        <span class="field-note">unidades</span>
+      </div>
+      <div class="field">
+        <label><span>c</span> — Lado opuesto C</label>
+        <input type="number" id="fc" placeholder="—" min="0.01" step="any" />
+        <span class="field-note">unidades</span>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-calc" onclick="calculate()">Calcular triángulo →</button>
+      <button class="btn-reset" onclick="resetAll()">↺ Restablecer</button>
+    </div>
+
+    <div class="error-msg" id="errMsg"></div>
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <div class="result-header">
+      <canvas id="triCanvas" width="120" height="110"></canvas>
+      <div class="result-titles">
+        <div class="result-badge">Por sus lados</div>
+        <div class="result-name sides" id="rSides"></div>
+        <div class="result-badge" style="margin-top:8px">Por sus ángulos</div>
+        <div class="result-name angles" id="rAngles"></div>
+        <div class="tags" id="rTags"></div>
+      </div>
+    </div>
+
+    <div class="result-badge" style="margin-bottom:8px">Lados calculados</div>
+    <div class="res-grid" id="sidesGrid"></div>
+
+    <div class="result-badge" style="margin:14px 0 8px">Ángulos calculados</div>
+    <div class="res-grid" id="anglesGrid"></div>
+
+    <div class="extra-info">
+      <div class="extra-cell">
+        <div class="extra-val" id="ePerim">—</div>
+        <div class="extra-lbl">Perímetro</div>
+      </div>
+      <div class="extra-cell">
+        <div class="extra-val" id="eArea">—</div>
+        <div class="extra-lbl">Área</div>
+      </div>
+      <div class="extra-cell">
+        <div class="extra-val" id="eType">—</div>
+        <div class="extra-lbl">Tipo completo</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>© Baruk Cruz Hérnandez · Solucionador de Triángulos</footer>
+</div>
+
+<script>
+let mode = 'LLL';
+const modeConfig = {
+  LLL: { enabled: ['fa','fb','fc'], disabled: ['fA','fB','fC'] },
+  LLA: { enabled: ['fa','fb','fC'], disabled: ['fA','fB','fc'] },
+  LAL: { enabled: ['fa','fB','fc'], disabled: ['fA','fC','fb'] },
+  AAL: { enabled: ['fA','fB','fc'], disabled: ['fC','fa','fb'] },
+};
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('m-'+m).classList.add('active');
+  applyMode();
+  resetResult();
+  document.getElementById('errMsg').classList.remove('visible');
+}
+
+function applyMode() {
+  const cfg = modeConfig[mode];
+  ['fA','fB','fC','fa','fb','fc'].forEach(id => {
+    const el = document.getElementById(id);
+    el.disabled = cfg.disabled.includes(id);
+    el.value = '';
+    el.classList.remove('has-error');
+    if (el.disabled) el.placeholder = '—';
+    else el.placeholder = '0';
+  });
+}
+
+function calculate() {
+  clearErrors();
+  const v = getValues();
+  let result;
+  try {
+    switch(mode) {
+      case 'LLL': result = solveLLL(v.a, v.b, v.c); break;
+      case 'LLA': result = solveLLA(v.a, v.b, v.C); break;
+      case 'LAL': result = solveLAL(v.a, v.B, v.c); break;
+      case 'AAL': result = solveAAL(v.A, v.B, v.c); break;
+    }
+  } catch(e) {
+    showError(e.message); return;
+  }
+  if (!result) { showError('No se pudo resolver con los datos ingresados.'); return; }
+  showResult(result);
+}
+
+function getValues() {
+  return {
+    A: parseFloat(document.getElementById('fA').value) || null,
+    B: parseFloat(document.getElementById('fB').value) || null,
+    C: parseFloat(document.getElementById('fC').value) || null,
+    a: parseFloat(document.getElementById('fa').value) || null,
+    b: parseFloat(document.getElementById('fb').value) || null,
+    c: parseFloat(document.getElementById('fc').value) || null,
+  };
+}
+
+function solveLLL(a, b, c) {
+  if (!a||!b||!c) throw new Error('Ingresa los tres lados.');
+  if (a<=0||b<=0||c<=0) throw new Error('Los lados deben ser mayores a cero.');
+  if (a+b<=c||a+c<=b||b+c<=a) throw new Error('Estos lados no forman un triángulo válido.');
+  const A = acosDeg((b*b+c*c-a*a)/(2*b*c));
+  const B = acosDeg((a*a+c*c-b*b)/(2*a*c));
+  const C = 180-A-B;
+  return { a,b,c,A,B,C, computed:{ sides:[], angles:['A','B','C'] } };
+}
+
+function solveLLA(a, b, C) {
+  if (!a||!b||!C) throw new Error('Ingresa los lados a, b y el ángulo C.');
+  if (a<=0||b<=0) throw new Error('Los lados deben ser mayores a cero.');
+  if (C<=0||C>=180) throw new Error('El ángulo C debe estar entre 0° y 180°.');
+  const Cr = C*Math.PI/180;
+  const c = Math.sqrt(a*a+b*b-2*a*b*Math.cos(Cr));
+  const A = acosDeg((b*b+c*c-a*a)/(2*b*c));
+  const B = 180-A-C;
+  return { a,b,c,A,B,C, computed:{ sides:['c'], angles:['A','B'] } };
+}
+
+function solveLAL(a, B, c) {
+  if (!a||!B||!c) throw new Error('Ingresa los lados a, c y el ángulo B.');
+  if (a<=0||c<=0) throw new Error('Los lados deben ser mayores a cero.');
+  if (B<=0||B>=180) throw new Error('El ángulo B debe estar entre 0° y 180°.');
+  const Br = B*Math.PI/180;
+  const b = Math.sqrt(a*a+c*c-2*a*c*Math.cos(Br));
+  const A = acosDeg((b*b+c*c-a*a)/(2*b*c));
+  const C = 180-A-B;
+  return { a,b,c,A,B,C, computed:{ sides:['b'], angles:['A','C'] } };
+}
+
+function solveAAL(A, B, c) {
+  if (!A||!B||!c) throw new Error('Ingresa los ángulos A, B y el lado c.');
+  if (c<=0) throw new Error('El lado debe ser mayor a cero.');
+  if (A<=0||B<=0) throw new Error('Los ángulos deben ser mayores a cero.');
+  if (A+B>=180) throw new Error('La suma de A+B debe ser menor a 180°.');
+  const C = 180-A-B;
+  const Ar=A*Math.PI/180, Br=B*Math.PI/180, Cr=C*Math.PI/180;
+  const a = c*Math.sin(Ar)/Math.sin(Cr);
+  const b = c*Math.sin(Br)/Math.sin(Cr);
+  return { a,b,c,A,B,C, computed:{ sides:['a','b'], angles:['C'] } };
+}
+
+function showResult(r) {
+  const eps = 1e-9;
+  let sides;
+  if (Math.abs(r.a-r.b)<eps&&Math.abs(r.b-r.c)<eps) sides='Equilátero';
+  else if (Math.abs(r.a-r.b)<eps||Math.abs(r.b-r.c)<eps||Math.abs(r.a-r.c)<eps) sides='Isósceles';
+  else sides='Escaleno';
+
+  const maxA = Math.max(r.A,r.B,r.C);
+  let angles;
+  if (Math.abs(maxA-90)<0.01) angles='Rectángulo';
+  else if (maxA>90) angles='Obtusángulo';
+  else angles='Acutángulo';
+
+  document.getElementById('rSides').textContent = sides;
+  document.getElementById('rAngles').textContent = angles;
+  document.getElementById('rTags').innerHTML =
+    `<span class="tag-pill t-sides">${sides}</span>
+     <span class="tag-pill t-angles">${angles}</span>`;
+
+  const sc=r.computed.sides, ac=r.computed.angles;
+  document.getElementById('sidesGrid').innerHTML = [
+    cell('a',fmt(r.a),'u',sc.includes('a')),
+    cell('b',fmt(r.b),'u',sc.includes('b')),
+    cell('c',fmt(r.c),'u',sc.includes('c')),
+  ].join('');
+  document.getElementById('anglesGrid').innerHTML = [
+    cell('A (α)',fmt(r.A),'°',ac.includes('A')),
+    cell('B (β)',fmt(r.B),'°',ac.includes('B')),
+    cell('C (γ)',fmt(r.C),'°',ac.includes('C')),
+  ].join('');
+
+  const perim=r.a+r.b+r.c, s=perim/2;
+  const area=Math.sqrt(s*(s-r.a)*(s-r.b)*(s-r.c));
+  document.getElementById('ePerim').textContent=fmt(perim)+' u';
+  document.getElementById('eArea').textContent=fmt(area)+' u²';
+  document.getElementById('eType').textContent=sides+' · '+angles;
+
+  drawTriangle(r.a,r.b,r.c,r.A);
+
+  const card=document.getElementById('resultCard');
+  card.classList.remove('visible');
+  void card.offsetWidth;
+  card.classList.add('visible');
+}
+
+function cell(label,val,unit,computed) {
+  return `<div class="res-cell${computed?' computed':''}">
+    <div class="res-lbl">${label}</div>
+    <div class="res-val">${val}<span class="res-unit">${unit}</span></div>
+  </div>`;
+}
+
+function drawTriangle(a,b,c,angA_deg) {
+  const canvas=document.getElementById('triCanvas');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  const angRad=angA_deg*Math.PI/180;
+  const scale=Math.min(W,H)/(Math.max(a,b,c)*1.5);
+  const x1=0,y1=0,x2=b*scale,y2=0;
+  const x3=c*scale*Math.cos(angRad),y3=-c*scale*Math.sin(angRad);
+  const minX=Math.min(x1,x2,x3),minY=Math.min(y1,y2,y3);
+  const maxX=Math.max(x1,x2,x3),maxY=Math.max(y1,y2,y3);
+  const ox=(W-(maxX-minX))/2-minX, oy=(H-(maxY-minY))/2-minY;
+  ctx.beginPath();
+  ctx.moveTo(x1+ox,y1+oy);
+  ctx.lineTo(x2+ox,y2+oy);
+  ctx.lineTo(x3+ox,y3+oy);
+  ctx.closePath();
+  ctx.fillStyle='rgba(193,68,14,0.08)';
+  ctx.fill();
+  ctx.strokeStyle='#c1440e';
+  ctx.lineWidth=2;
+  ctx.lineJoin='round';
+  ctx.stroke();
+  [[x1+ox,y1+oy],[x2+ox,y2+oy],[x3+ox,y3+oy]].forEach(([px,py])=>{
+    ctx.beginPath();
+    ctx.arc(px,py,3.5,0,Math.PI*2);
+    ctx.fillStyle='#1a6b3c';
+    ctx.fill();
+  });
+}
+
+function acosDeg(x) {
+  return Math.acos(Math.max(-1,Math.min(1,x)))*180/Math.PI;
+}
+
+function fmt(n) {
+  if (n===null||isNaN(n)) return '—';
+  return Number(n.toFixed(4)).toString();
+}
+
+function showError(msg) {
+  const el=document.getElementById('errMsg');
+  el.textContent='⚠ '+msg;
+  el.classList.add('visible');
+}
+
+function clearErrors() {
+  document.getElementById('errMsg').classList.remove('visible');
+  ['fA','fB','fC','fa','fb','fc'].forEach(id=>
+    document.getElementById(id).classList.remove('has-error'));
+}
+
+function resetResult() {
+  document.getElementById('resultCard').classList.remove('visible');
+}
+
+function resetAll() {
+  applyMode();
+  resetResult();
+  document.getElementById('errMsg').classList.remove('visible');
+}
+
+applyMode();
+document.addEventListener('keydown', e=>{ if(e.key==='Enter') calculate(); });
+</script>
+</body>
+</html>
